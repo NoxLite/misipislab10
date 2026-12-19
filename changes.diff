@@ -1,0 +1,445 @@
+--- original/AdministrativeEmployee.java
++++ src/AdministrativeEmployee.java
+@@ -1,2 +1,6 @@
+ public class AdministrativeEmployee extends Employee {
+-}
+\ No newline at end of file
++
++    public AdministrativeEmployee(int code, String name, String email) {
++        super(code, name, email);
++    }
++}
+--- original/Course.java
++++ src/Course.java
+@@ -1,21 +1,29 @@
+ import java.util.Vector;
+ 
+ public class Course {
+-	private String _name;
+-	private int _id;
+-	private float _hours;
+-	public Vector<Lecturer> _teaches = new Vector<Lecturer>();
+-	public University _unnamed_University_;
++    private String _name;
++    private int _id;
++    private float _hours;
++    public Vector<Lecturer> _teaches = new Vector<Lecturer>();
++    public University _unnamed_University_;
+ 
+-	public int getId() {
+-		return this._id;
+-	}
++    public int getId() {
++        return this._id;
++    }
+ 
+-	public String getName() {
+-		return this._name;
+-	}
++    public String getName() {
++        return this._name;
++    }
+ 
+-	public float getHours() {
+-		return this._hours;
+-	}
+-}
+\ No newline at end of file
++    public float getHours() {
++        return this._hours;
++    }
++
++    public Course(int id, String name, float hours) {
++        if (!Float.isFinite(hours) || hours <= 0) throw new IllegalArgumentException("Некорректное число часов");
++        _id = id;
++        _name = name;
++        _hours = hours;
++    }
++    public String toString() { return _id + ". " + _name + " (" + _hours + " ч/нед.)"; }
++}
+--- original/Employee.java
++++ src/Employee.java
+@@ -1,23 +1,30 @@
+ public abstract class Employee {
+-	private int _ssNo;
+-	private String _name;
+-	private String _email;
+-	public Faculty _leads;
+-	public University _unnamed_University_;
++    private int _ssNo;
++    private String _name;
++    private String _email;
++    public Faculty _leads;
++    public University _unnamed_University_;
+ 
+-	public int getSsNo() {
+-		return this._ssNo;
+-	}
++    public int getSsNo() {
++        return this._ssNo;
++    }
+ 
+-	public String getName() {
+-		return this._name;
+-	}
++    public String getName() {
++        return this._name;
++    }
+ 
+-	public String getEmail() {
+-		return this._email;
+-	}
++    public String getEmail() {
++        return this._email;
++    }
+ 
+-	public void setEmail(String aEmail) {
+-		this._email = aEmail;
+-	}
+-}
+\ No newline at end of file
++    public void setEmail(String aEmail) {
++        this._email = aEmail;
++    }
++
++    protected Employee(int code, String name, String email) {
++        _ssNo = code;
++        _name = name;
++        setEmail(email);
++    }
++    public String toString() { return _name + " № " + _ssNo; }
++}
+--- original/Faculty.java
++++ src/Faculty.java
+@@ -1,20 +1,31 @@
+ import java.util.Vector;
+ 
+ public class Faculty {
+-	private String _name;
+-	public University _unnamed_University_;
+-	public Vector<Institute> _unnamed_Institute_ = new Vector<Institute>();
+-	public Employee _dean;
++    private String _name;
++    public University _unnamed_University_;
++    public Vector<Institute> _unnamed_Institute_ = new Vector<Institute>();
++    public Employee _dean;
+ 
+-	public void addInstitute(Institute aInstitute) {
+-		throw new UnsupportedOperationException();
+-	}
++    public void addInstitute(Institute aInstitute) {
++        if (aInstitute._unnamed_Faculty_ != null) throw new IllegalArgumentException("У кафедры уже есть факультет");
++        _unnamed_Institute_.add(aInstitute);
++        aInstitute._unnamed_Faculty_ = this;
++    }
+ 
+-	public void assignDean(Employee aEmployee) {
+-		throw new UnsupportedOperationException();
+-	}
++    public void assignDean(Employee aEmployee) {
++        if (_unnamed_University_ == null || aEmployee._unnamed_University_ != _unnamed_University_)
++            throw new IllegalArgumentException("Сотрудник другого университета");
++        if (aEmployee._leads != null && aEmployee._leads != this)
++            throw new IllegalArgumentException("Сотрудник уже возглавляет другой факультет");
++        if (_dean != null) _dean._leads = null;
++        _dean = aEmployee;
++        _dean._leads = this;
++    }
+ 
+-	public Employee getDean() {
+-		return this._dean;
+-	}
+-}
+\ No newline at end of file
++    public Employee getDean() {
++        return this._dean;
++    }
++
++    public Faculty(String name) { _name = name; }
++    public String toString() { return _name; }
++}
+--- original/Institute.java
++++ src/Institute.java
+@@ -1,12 +1,20 @@
+ import java.util.Vector;
+ 
+ public class Institute {
+-	private String _name;
+-	private String _address;
+-	public Faculty _unnamed_Faculty_;
+-	public Vector<ResearchAssociate> _unnamed_ResearchAssociate_ = new Vector<ResearchAssociate>();
++    private String _name;
++    private String _address;
++    public Faculty _unnamed_Faculty_;
++    public Vector<ResearchAssociate> _unnamed_ResearchAssociate_ = new Vector<ResearchAssociate>();
+ 
+-	public void addResearchAssociate(ResearchAssociate aEmployee) {
+-		throw new UnsupportedOperationException();
+-	}
+-}
+\ No newline at end of file
++    public void addResearchAssociate(ResearchAssociate aEmployee) {
++        if (_unnamed_ResearchAssociate_.contains(aEmployee)) throw new IllegalArgumentException("Уже закреплён");
++        _unnamed_ResearchAssociate_.add(aEmployee);
++        aEmployee._unnamed_Institute_.add(this);
++    }
++
++    public Institute(String name, String address) {
++        _name = name;
++        _address = address;
++    }
++    public String toString() { return _name + " (" + _address + ")"; }
++}
+--- original/Lecturer.java
++++ src/Lecturer.java
+@@ -1,13 +1,21 @@
+ import java.util.Vector;
+ 
+ public class Lecturer extends ResearchAssociate {
+-	public Vector<Course> _teaches = new Vector<Course>();
++    public Vector<Course> _teaches = new Vector<Course>();
+ 
+-	public void assignCourse(Course aCourse) {
+-		throw new UnsupportedOperationException();
+-	}
++    public void assignCourse(Course aCourse) {
++        if (_teaches.contains(aCourse)) throw new IllegalArgumentException("Курс уже назначен");
++        _teaches.add(aCourse);
++        aCourse._teaches.add(this);
++    }
+ 
+-	public float getWeeklyHours() {
+-		throw new UnsupportedOperationException();
+-	}
+-}
+\ No newline at end of file
++    public float getWeeklyHours() {
++        float total = 0;
++        for (Course course : _teaches) total += course.getHours();
++        return total;
++    }
++
++    public Lecturer(int code, String name, String email, String field) {
++        super(code, name, email, field);
++    }
++}
+--- original/Participation.java
++++ src/Participation.java
+@@ -1,11 +1,21 @@
+ public class Participation {
+-	private int _hours;
++    private int _hours;
+ 
+-	public int getHours() {
+-		return this._hours;
+-	}
++    public int getHours() {
++        return this._hours;
++    }
+ 
+-	public void setHours(int aHours) {
+-		this._hours = aHours;
+-	}
+-}
+\ No newline at end of file
++    public void setHours(int aHours) {
++        if (aHours <= 0) throw new IllegalArgumentException("Часы должны быть положительными");
++        this._hours = aHours;
++    }
++
++    public final ResearchAssociate employee;
++    public final Project project;
++
++    public Participation(ResearchAssociate employee, Project project, int hours) {
++        this.employee = employee;
++        this.project = project;
++        setHours(hours);
++    }
++}
+--- original/Project.java
++++ src/Project.java
+@@ -1,21 +1,32 @@
++import java.util.Date;
+ import java.util.Vector;
+ 
+ public class Project {
+-	private String _name;
+-	private Date _start;
+-	private Date _end;
+-	public Vector<ResearchAssociate> _unnamed_ResearchAssociate_ = new Vector<ResearchAssociate>();
+-	public University _unnamed_University_;
+-
+-	public String getName() {
+-		return this._name;
+-	}
+-
+-	public Date getStart() {
+-		return this._start;
+-	}
+-
+-	public Date getEnd() {
+-		return this._end;
+-	}
+-}
+\ No newline at end of file
++    private String _name;
++    private Date _start;
++    private Date _end;
++    public Vector<ResearchAssociate> _unnamed_ResearchAssociate_ = new Vector<ResearchAssociate>();
++    public University _unnamed_University_;
++
++    public String getName() {
++        return this._name;
++    }
++
++    public Date getStart() {
++        return new Date(_start.getTime());
++    }
++
++    public Date getEnd() {
++        return new Date(_end.getTime());
++    }
++
++    final Vector<Participation> participations = new Vector<>();
++
++    public Project(String name, Date start, Date end) {
++        if (end.before(start)) throw new IllegalArgumentException("Окончание раньше начала");
++        _name = name;
++        _start = new Date(start.getTime());
++        _end = new Date(end.getTime());
++    }
++    public String toString() { return _name; }
++}
+--- original/ResearchAssociate.java
++++ src/ResearchAssociate.java
+@@ -1,19 +1,28 @@
+ import java.util.Vector;
+ 
+ public class ResearchAssociate extends Employee {
+-	private String _fieldOfStudy;
+-	public Vector<Institute> _unnamed_Institute_ = new Vector<Institute>();
+-	public Vector<Project> _unnamed_Project_ = new Vector<Project>();
++    private String _fieldOfStudy;
++    public Vector<Institute> _unnamed_Institute_ = new Vector<Institute>();
++    public Vector<Project> _unnamed_Project_ = new Vector<Project>();
+ 
+-	public void setFieldOfStudy(String aFieldOfStudy) {
+-		this._fieldOfStudy = aFieldOfStudy;
+-	}
++    public void setFieldOfStudy(String aFieldOfStudy) {
++        this._fieldOfStudy = aFieldOfStudy;
++    }
+ 
+-	public String getFieldOfStudy() {
+-		return this._fieldOfStudy;
+-	}
++    public String getFieldOfStudy() {
++        return this._fieldOfStudy;
++    }
+ 
+-	public void joinProject(Project aProject, int aHours) {
+-		throw new UnsupportedOperationException();
+-	}
+-}
+\ No newline at end of file
++    public void joinProject(Project aProject, int aHours) {
++        if (_unnamed_Project_.contains(aProject)) throw new IllegalArgumentException("Участие уже зарегистрировано");
++        Participation record = new Participation(this, aProject, aHours);
++        aProject.participations.add(record);
++        aProject._unnamed_ResearchAssociate_.add(this);
++        _unnamed_Project_.add(aProject);
++    }
++
++    public ResearchAssociate(int code, String name, String email, String field) {
++        super(code, name, email);
++        setFieldOfStudy(field);
++    }
++}
+--- original/University.java
++++ src/University.java
+@@ -1,29 +1,47 @@
+ import java.util.Vector;
+ 
+ public class University {
+-	private String _name;
+-	public Vector<Employee> _unnamed_Employee_ = new Vector<Employee>();
+-	public Vector<Faculty> _unnamed_Faculty_ = new Vector<Faculty>();
+-	public Vector<Project> _unnamed_Project_ = new Vector<Project>();
+-	public Vector<Course> _unnamed_Course_ = new Vector<Course>();
+-
+-	public void addFaculty(Faculty aFaculty) {
+-		throw new UnsupportedOperationException();
+-	}
+-
+-	public void addEmployee(Employee aEmployee) {
+-		throw new UnsupportedOperationException();
+-	}
+-
+-	public int getEmployeeCount() {
+-		throw new UnsupportedOperationException();
+-	}
+-
+-	public void addProject(Project aProject) {
+-		throw new UnsupportedOperationException();
+-	}
+-
+-	public void addCourse(Course aCourse) {
+-		throw new UnsupportedOperationException();
+-	}
+-}
+\ No newline at end of file
++    private String _name;
++    public Vector<Employee> _unnamed_Employee_ = new Vector<Employee>();
++    public Vector<Faculty> _unnamed_Faculty_ = new Vector<Faculty>();
++    public Vector<Project> _unnamed_Project_ = new Vector<Project>();
++    public Vector<Course> _unnamed_Course_ = new Vector<Course>();
++
++    public void addFaculty(Faculty aFaculty) {
++        if (aFaculty._unnamed_University_ != null) throw new IllegalArgumentException("Уже зарегистрировано");
++        _unnamed_Faculty_.add(aFaculty);
++        aFaculty._unnamed_University_ = this;
++    }
++
++    public void addEmployee(Employee aEmployee) {
++        for (Employee e : _unnamed_Employee_)
++            if (e.getSsNo() == aEmployee.getSsNo()) throw new IllegalArgumentException("Такой социальный код уже есть");
++        if (aEmployee._unnamed_University_ != null) throw new IllegalArgumentException("Уже зарегистрировано");
++        _unnamed_Employee_.add(aEmployee);
++        aEmployee._unnamed_University_ = this;
++    }
++
++    public int getEmployeeCount() {
++        return _unnamed_Employee_.size();
++    }
++
++    public void addProject(Project aProject) {
++        if (aProject._unnamed_University_ != null) throw new IllegalArgumentException("Уже зарегистрировано");
++        _unnamed_Project_.add(aProject);
++        aProject._unnamed_University_ = this;
++    }
++
++    public void addCourse(Course aCourse) {
++        for (Course c : _unnamed_Course_)
++            if (c.getId() == aCourse.getId()) throw new IllegalArgumentException("Номер курса уже занят");
++        if (aCourse._unnamed_University_ != null) throw new IllegalArgumentException("Уже зарегистрировано");
++        _unnamed_Course_.add(aCourse);
++        aCourse._unnamed_University_ = this;
++    }
++
++    public University(String name) {
++        _name = name;
++    }
++
++    public String toString() { return _name; }
++}
+--- original/build.xml
++++ build.xml
+@@ -10,7 +10,7 @@
+ 		<delete dir="classes"/>
+ 	</target>
+ 	<target depends="init" name="build">
+-		<javac srcdir="." destdir="classes" source="1.4">
++		<javac srcdir="src" destdir="classes" release="17" encoding="UTF-8" includeantruntime="false">
+ 			<classpath refid="build.classpath"/>
+ 		</javac>
+ 	</target>
